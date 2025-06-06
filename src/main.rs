@@ -1,3 +1,48 @@
+// use std::any::TypeId;
+
+// use transform_gizmo_egui::{Gizmo, GizmoConfig, GizmoExt, GizmoOrientation};
+
+use bevy::{
+    DefaultPlugins,
+    app::App,
+    log::{Level, LogPlugin},
+    prelude::*,
+    utils::default,
+};
+use bevy_infinite_grid::{InfiniteGridBundle, InfiniteGridPlugin};
+use bevy_panorbit_camera::{PanOrbitCamera, PanOrbitCameraPlugin};
+
+use crate::editor::ScaleCameraViewportToEgui;
+
+mod editor;
+mod sph_plugin;
+
 fn main() {
-    println!("This stub root crate only exists to temporarily fix https://github.com/bevyengine/bevy/issues/10575. Please run the voxel-app crate instead");
+    App::new()
+        .add_plugins(DefaultPlugins.set(LogPlugin {
+            level: Level::INFO,
+            filter: "wgpu_hal=warn,sph_playground=trace,bevy_render=trace".into(),
+            ..default()
+        }))
+        .add_plugins(sph_plugin::SphPlugin)
+        .add_plugins(editor::EditorPlugin)
+        .add_plugins(PanOrbitCameraPlugin)
+        .add_plugins(InfiniteGridPlugin)
+        .add_systems(Startup, setup)
+        .run();
+}
+
+fn setup(
+    mut commands: Commands,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+) {
+    commands.spawn(InfiniteGridBundle::default());
+    // camera
+    commands.spawn((
+        Camera3d::default(),
+        Transform::from_translation(Vec3::new(0.0, 1.5, 5.0)),
+        ScaleCameraViewportToEgui,
+        PanOrbitCamera::default(), // PickRaycastSource,
+    ));
 }

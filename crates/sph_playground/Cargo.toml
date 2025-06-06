@@ -1,9 +1,0 @@
-[package]
-name = "sph_playground"
-version = "0.1.0"
-edition = "2024"
-
-[dependencies]
-bevy = { workspace = true, default-features = true }
-bevy_egui = { workspace = true }
-egui_dock = { workspace = true }

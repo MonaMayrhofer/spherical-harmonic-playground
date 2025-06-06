@@ -1,12 +1,12 @@
 use bevy::{
     app::{Plugin, Startup},
     asset::{AssetServer, Assets, Handle, RenderAssetUsages, embedded_asset},
-    color::{Color, Gray, LinearRgba},
+    color::LinearRgba,
     core_pipeline::fullscreen_vertex_shader::fullscreen_shader_vertex_state,
     ecs::{
         component::Component,
         entity::Entity,
-        query::{self, QueryItem, With},
+        query::{QueryItem, With},
         resource::Resource,
         schedule::IntoScheduleConfigs,
         system::{Commands, Query, ResMut},
@@ -14,23 +14,20 @@ use bevy::{
     },
     image::Image,
     log::info,
-    math::FloatOrd,
     render::{
         Render, RenderApp, RenderSet,
-        camera::{CameraRenderGraph, ImageRenderTarget, NormalizedRenderTarget},
         extract_component::{ExtractComponent, ExtractComponentPlugin},
         render_asset::RenderAssets,
         render_graph::{
-            Node, NodeRunError, RenderGraph, RenderGraphApp, RenderGraphContext, RenderSubGraph,
-            ViewNode, ViewNodeRunner,
+            Node, NodeRunError, RenderGraph, RenderGraphApp, RenderGraphContext, ViewNode,
+            ViewNodeRunner,
         },
         render_resource::{
             BindGroupLayout, BindGroupLayoutEntries, CachedRenderPipelineId, ColorTargetState,
-            ColorWrites, Extent3d, FragmentState, LoadOp, MultisampleState, Operations, Pipeline,
-            PipelineCache, PrimitiveState, RawRenderPipelineDescriptor, RenderPassColorAttachment,
-            RenderPassDescriptor, RenderPipelineDescriptor, Shader, ShaderStages,
-            SpecializedRenderPipeline, StoreOp, TextureDescriptor, TextureDimension, TextureFormat,
-            TextureUsages, VertexState,
+            ColorWrites, Extent3d, FragmentState, LoadOp, MultisampleState, Operations,
+            PipelineCache, PrimitiveState, RenderPassColorAttachment, RenderPassDescriptor,
+            RenderPipelineDescriptor, Shader, ShaderStages, StoreOp, TextureDescriptor,
+            TextureDimension, TextureFormat, TextureUsages,
         },
         renderer::{RenderContext, RenderDevice},
         texture::GpuImage,
@@ -107,7 +104,7 @@ impl Node for RunSphericalHarmonicsSubGraph {
     fn run<'w>(
         &self,
         graph: &mut RenderGraphContext,
-        render_context: &mut RenderContext<'w>,
+        _render_context: &mut RenderContext<'w>,
         world: &'w World,
     ) -> Result<(), NodeRunError> {
         let harmonics = world.resource::<ExtractedSphericalHarmonics>();
@@ -121,7 +118,7 @@ impl Node for RunSphericalHarmonicsSubGraph {
 
 pub fn collect_extracted_spherical_harmonics(
     mut collected: ResMut<ExtractedSphericalHarmonics>,
-    extracted: Query<(Entity), With<SphericalHarmonicTexture>>,
+    extracted: Query<Entity, With<SphericalHarmonicTexture>>,
 ) {
     collected.entities = extracted.iter().collect();
 }
@@ -130,13 +127,13 @@ pub fn collect_extracted_spherical_harmonics(
 struct SphericalHarmonicRenderTexturesNode;
 
 impl ViewNode for SphericalHarmonicRenderTexturesNode {
-    type ViewQuery = (&'static SphericalHarmonicTexture);
+    type ViewQuery = (&'static SphericalHarmonicTexture,);
 
     fn run<'w>(
         &self,
-        graph: &mut RenderGraphContext,
+        _graph: &mut RenderGraphContext,
         render_context: &mut RenderContext<'w>,
-        (spherical_harmonic_texture): QueryItem<'w, Self::ViewQuery>,
+        (spherical_harmonic_texture,): QueryItem<'w, Self::ViewQuery>,
         world: &'w World,
     ) -> Result<(), NodeRunError> {
         let command_encoder = render_context.command_encoder();
