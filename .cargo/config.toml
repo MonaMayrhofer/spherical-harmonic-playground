@@ -1,0 +1,2 @@
+[target.wasm32-unknown-unknown]
+runner = "/home/nionidh/.cargo/bin/wasm-server-runner"
