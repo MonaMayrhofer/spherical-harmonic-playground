@@ -1,0 +1,20 @@
+{
+  "lsp": {
+    "rust-analyzer": {
+      "initialization_options": {
+        "cargo": {
+          //"features": ["renderdoc"]
+        },
+        // Use `-p` instead of `--workspace` for cargo check
+        "check": {
+          "workspace": false
+        }
+      }
+    }
+  },
+  "languages": {
+    "Rust": {
+      "code_actions_on_format": {}
+    }
+  }
+}

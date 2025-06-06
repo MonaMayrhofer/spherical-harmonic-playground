@@ -1,0 +1,10 @@
+[package]
+name = "sph_playground"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+bevy = { workspace = true }
+bevy_egui = { workspace = true }
+egui_dock = "0.16.0"
+transform-gizmo-egui = "0.6.0"

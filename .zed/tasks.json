@@ -1,0 +1,27 @@
+[
+  {
+    "label": "Cargo run from project root",
+    "command": "cargo run",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "env": {
+      "BEVY_EMBEDDED_ASSET_ROOT": "$ZED_WORKTREE_ROOT",
+      "RUST_BACKTRACE": "1"
+    }
+  },
+  {
+    "label": "Cargo run from project root [RELEASE]",
+    "command": "cargo run --release",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "env": {
+      "BEVY_EMBEDDED_ASSET_ROOT": "$ZED_WORKTREE_ROOT"
+    }
+  },
+  {
+    "label": "Cargo run from project root for renderdoc",
+    "command": "cargo run --no-default-features --features=renderdoc",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "env": {
+      "BEVY_EMBEDDED_ASSET_ROOT": "$ZED_WORKTREE_ROOT"
+    }
+  }
+]
