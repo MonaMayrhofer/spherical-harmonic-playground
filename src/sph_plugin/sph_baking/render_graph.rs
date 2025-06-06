@@ -1,96 +1,30 @@
 use bevy::{
-    app::{Plugin, Startup},
-    asset::{AssetServer, Assets, Handle, RenderAssetUsages, embedded_asset},
+    asset::{AssetServer, Handle},
     color::LinearRgba,
     core_pipeline::fullscreen_vertex_shader::fullscreen_shader_vertex_state,
     ecs::{
-        component::Component,
         entity::Entity,
         query::{QueryItem, With},
         resource::Resource,
-        schedule::IntoScheduleConfigs,
-        system::{Commands, Query, ResMut},
+        system::{Query, ResMut},
         world::{FromWorld, World},
     },
-    image::Image,
     log::info,
     render::{
-        Render, RenderApp, RenderSet,
-        extract_component::{ExtractComponent, ExtractComponentPlugin},
         render_asset::RenderAssets,
-        render_graph::{
-            Node, NodeRunError, RenderGraph, RenderGraphApp, RenderGraphContext, ViewNode,
-            ViewNodeRunner,
-        },
+        render_graph::{Node, NodeRunError, RenderGraphContext, ViewNode},
         render_resource::{
             BindGroupLayout, BindGroupLayoutEntries, CachedRenderPipelineId, ColorTargetState,
-            ColorWrites, Extent3d, FragmentState, LoadOp, MultisampleState, Operations,
-            PipelineCache, PrimitiveState, RenderPassColorAttachment, RenderPassDescriptor,
-            RenderPipelineDescriptor, Shader, ShaderStages, StoreOp, TextureDescriptor,
-            TextureDimension, TextureFormat, TextureUsages,
+            ColorWrites, FragmentState, LoadOp, MultisampleState, Operations, PipelineCache,
+            PrimitiveState, RenderPassColorAttachment, RenderPassDescriptor,
+            RenderPipelineDescriptor, Shader, ShaderStages, StoreOp, TextureFormat,
         },
         renderer::{RenderContext, RenderDevice},
         texture::GpuImage,
     },
-    utils::default,
 };
-use bevy_egui::EguiUserTextures;
 
-use crate::sph_plugin::graph::SphericalHarmonicsSubGraph;
-
-pub struct SphPlugin;
-
-impl Plugin for SphPlugin {
-    fn build(&self, app: &mut bevy::app::App) {
-        embedded_asset!(app, "sph_to_texture.wgsl");
-
-        app.add_systems(Startup, setup_sph);
-
-        app.add_plugins(ExtractComponentPlugin::<SphericalHarmonicTexture>::default());
-
-        {
-            let render_app = app.get_sub_app_mut(RenderApp).unwrap();
-
-            render_app.add_systems(
-                Render,
-                (collect_extracted_spherical_harmonics).in_set(RenderSet::ManageViews),
-            );
-
-            let mut graph_3d = render_app.world_mut().resource_mut::<RenderGraph>();
-
-            graph_3d.add_node(
-                graph::SphericalHarmonics::RunSphericalHarmonicsGraph,
-                RunSphericalHarmonicsSubGraph,
-            );
-
-            render_app.add_render_sub_graph(graph::SphericalHarmonicsSubGraph);
-            render_app
-                .add_render_graph_node::<ViewNodeRunner<SphericalHarmonicRenderTexturesNode>>(
-                    graph::SphericalHarmonicsSubGraph,
-                    graph::SphericalHarmonics::RenderTextures,
-                );
-        }
-    }
-
-    fn finish(&self, app: &mut bevy::app::App) {
-        let render_app = app.get_sub_app_mut(RenderApp).unwrap();
-        render_app.init_resource::<ExtractedSphericalHarmonics>();
-        render_app.init_resource::<SphericalHarmonicPipeline>();
-    }
-}
-
-mod graph {
-    use bevy::render::render_graph::{RenderLabel, RenderSubGraph};
-
-    #[derive(Debug, Clone, PartialEq, Eq, Hash, RenderSubGraph)]
-    pub struct SphericalHarmonicsSubGraph;
-
-    #[derive(Debug, Clone, PartialEq, Eq, Hash, RenderLabel)]
-    pub enum SphericalHarmonics {
-        RunSphericalHarmonicsGraph,
-        RenderTextures,
-    }
-}
+use crate::sph_plugin::sph_baking::{SphericalHarmonicTexture, graph::SphericalHarmonicsSubGraph};
 
 #[derive(Resource, Default)]
 pub struct ExtractedSphericalHarmonics {
@@ -98,7 +32,7 @@ pub struct ExtractedSphericalHarmonics {
 }
 
 #[derive(Default)]
-struct RunSphericalHarmonicsSubGraph;
+pub struct RunSphericalHarmonicsSubGraph;
 
 impl Node for RunSphericalHarmonicsSubGraph {
     fn run<'w>(
@@ -124,7 +58,7 @@ pub fn collect_extracted_spherical_harmonics(
 }
 
 #[derive(Default)]
-struct SphericalHarmonicRenderTexturesNode;
+pub struct SphericalHarmonicRenderTexturesNode;
 
 impl ViewNode for SphericalHarmonicRenderTexturesNode {
     type ViewQuery = (&'static SphericalHarmonicTexture,);
@@ -223,46 +157,4 @@ impl FromWorld for SphericalHarmonicPipeline {
             pipeline,
         }
     }
-}
-
-#[derive(Component, ExtractComponent, Clone)]
-pub struct SphericalHarmonicTexture {
-    pub image: Handle<Image>,
-}
-
-fn setup_sph(
-    mut commands: Commands,
-    mut images: ResMut<Assets<Image>>,
-
-    mut egui_user_textures: ResMut<EguiUserTextures>,
-) {
-    let size = Extent3d {
-        width: 1000,
-        height: 500,
-        depth_or_array_layers: 1,
-    };
-    let mut image = Image {
-        texture_descriptor: TextureDescriptor {
-            label: None,
-            size,
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: TextureDimension::D2,
-            format: TextureFormat::R32Float,
-            usage: TextureUsages::TEXTURE_BINDING
-                | TextureUsages::COPY_DST
-                | TextureUsages::RENDER_ATTACHMENT,
-            view_formats: &[],
-        },
-        asset_usage: RenderAssetUsages::all(),
-        ..default()
-    };
-    // fill image.data with zeroes
-    image.resize(size);
-
-    let image = images.add(image);
-
-    egui_user_textures.add_image(image.clone());
-
-    commands.spawn((SphericalHarmonicTexture { image },));
 }

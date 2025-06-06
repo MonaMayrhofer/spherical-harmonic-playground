@@ -9,7 +9,8 @@ use bevy_egui::{EguiContext, EguiContextPass, EguiContextSettings, EguiUserTextu
 
 use egui_dock::{DockArea, DockState, NodeIndex, Style};
 
-use crate::sph_plugin::SphericalHarmonicTexture;
+use crate::sph_plugin::sph_baking::SphericalHarmonicTexture;
+
 pub struct EditorPlugin;
 
 impl Plugin for EditorPlugin {

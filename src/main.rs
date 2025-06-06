@@ -12,7 +12,7 @@ use bevy::{
 use bevy_infinite_grid::{InfiniteGridBundle, InfiniteGridPlugin};
 use bevy_panorbit_camera::{PanOrbitCamera, PanOrbitCameraPlugin};
 
-use crate::editor::ScaleCameraViewportToEgui;
+use crate::{editor::ScaleCameraViewportToEgui, sph_plugin::sph_baking::SphericalHarmonicTexture};
 
 mod editor;
 mod sph_plugin;
@@ -36,6 +36,7 @@ fn setup(
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
+    mut images: ResMut<Assets<Image>>,
 ) {
     commands.spawn(InfiniteGridBundle::default());
     // camera
@@ -45,4 +46,8 @@ fn setup(
         ScaleCameraViewportToEgui,
         PanOrbitCamera::default(), // PickRaycastSource,
     ));
+
+    commands.spawn((SphericalHarmonicTexture {
+        image: images.add(SphericalHarmonicTexture::image(UVec2::new(1000, 500))),
+    },));
 }
