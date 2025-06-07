@@ -1,20 +1,27 @@
 cargo-features = ["codegen-backend"]
 
-[workspace]
-members = []
-resolver = "3"
-
 [package]
 name = "sph_playground"
 version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-bevy = { workspace = true, default-features = true, features = [] }
+bevy = { workspace = true, default-features = true }
 bevy_egui = { workspace = true }
 egui_dock = { workspace = true }
 bevy_infinite_grid = { workspace = true }
 bevy_panorbit_camera = { workspace = true }
+
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+bevy = { workspace = true, default-features = true, features = [
+    "embedded_watcher",
+] }
+
+
+[workspace]
+members = []
+resolver = "3"
 
 [workspace.dependencies]
 bevy = { version = "0.16.1", default-features = false, features = [] }
@@ -37,15 +44,6 @@ wgpu = { version = "24.0.3", default-features = false, features = [
 ] }
 
 rayon = { version = "1.10.0" }
-
-[target.'cfg(target_arch = "wasm32")'.features]
-default = []
-
-[target.'cfg(not(target_arch = "wasm32"))'.features]
-default = ["embedded_watcher"]
-
-[features]
-embedded_watcher = ["bevy/embedded_watcher"]
 
 # [patch.crates-io]
 # bevy = { path = "../bevy" }

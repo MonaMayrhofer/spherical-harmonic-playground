@@ -13,11 +13,11 @@ use bevy::{
 };
 
 #[derive(Component, ExtractComponent, Clone)]
-pub struct SphericalHarmonicTexture {
+pub struct BakedSphericalHarmonic {
     pub image: Handle<Image>,
 }
 
-impl SphericalHarmonicTexture {
+impl BakedSphericalHarmonic {
     pub fn image(size: UVec2) -> Image {
         let size = Extent3d {
             width: size.x,

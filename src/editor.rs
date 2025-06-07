@@ -1,15 +1,17 @@
 use bevy::app::Plugin;
+use bevy::ecs::system::SystemState;
 use bevy::{
     prelude::*,
     render::camera::Viewport,
     window::{PrimaryWindow, Window},
 };
-use bevy_egui::egui::Widget;
+use bevy_egui::egui::{DragValue, TextEdit, Widget};
 use bevy_egui::{EguiContext, EguiContextPass, EguiContextSettings, EguiUserTextures, egui};
 
 use egui_dock::{DockArea, DockState, NodeIndex, Style};
 
-use crate::sph_plugin::sph_baking::SphericalHarmonicTexture;
+use crate::sph_plugin::sph_baking::BakedSphericalHarmonic;
+use crate::sph_plugin::spherical_harmonic::SphericalHarmonicParameters;
 
 pub struct EditorPlugin;
 
@@ -18,9 +20,13 @@ impl Plugin for EditorPlugin {
         app.add_plugins(bevy_egui::EguiPlugin {
             enable_multipass_for_primary_context: true,
         })
-        .insert_resource(UiState::new())
         .add_systems(EguiContextPass, show_ui_system)
         .add_systems(PostUpdate, set_camera_viewport.after(show_ui_system));
+    }
+
+    fn finish(&self, app: &mut App) {
+        let state = UiState::new(app.world_mut());
+        app.insert_resource(state);
     }
 }
 
@@ -79,20 +85,25 @@ fn set_camera_viewport(
 
 #[derive(Resource)]
 struct UiState {
-    state: DockState<AppTab>,
+    dock_state: DockState<AppTab>,
     viewport_rect: egui::Rect,
-    //gizmo: Gizmo,
+    tab_state: TabViewerState, //gizmo: Gizmo,
 }
 
 impl UiState {
-    pub fn new() -> Self {
-        let mut state = DockState::new(vec![AppTab::GameView]);
-        let tree = state.main_surface_mut();
+    pub fn new(world: &mut World) -> Self {
+        let mut dock_state = DockState::new(vec![AppTab::GameView]);
+        let tree = dock_state.main_surface_mut();
         let [_viewport, _inspector] =
-            tree.split_right(NodeIndex::root(), 0.75, vec![AppTab::HarmonicTextures]);
+            tree.split_right(NodeIndex::root(), 0.75, vec![AppTab::Harmonics]);
+
+        let tab_state = TabViewerState {
+            system_state: SystemState::new(world),
+        };
 
         Self {
-            state,
+            dock_state,
+            tab_state,
             // selected_entities: SelectedEntities::default(),
             // selection: InspectorSelection::Entities,
             viewport_rect: egui::Rect::NOTHING,
@@ -104,11 +115,11 @@ impl UiState {
         let mut tab_viewer = TabViewer {
             world,
             viewport_rect: &mut self.viewport_rect,
-            // selected_entities: &mut self.selected_entities,
-            // selection: &mut self.selection,
-            //gizmo: &mut self.gizmo,
+            state: &mut self.tab_state, // selected_entities: &mut self.selected_entities,
+                                        // selection: &mut self.selection,
+                                        //gizmo: &mut self.gizmo,
         };
-        DockArea::new(&mut self.state)
+        DockArea::new(&mut self.dock_state)
             .style(Style::from_egui(ctx.style().as_ref()))
             .show(ctx, &mut tab_viewer);
     }
@@ -117,10 +128,26 @@ impl UiState {
 #[derive(Debug)]
 enum AppTab {
     GameView,
-    HarmonicTextures,
+    Harmonics,
+}
+
+#[allow(clippy::type_complexity)]
+struct TabViewerState {
+    system_state: SystemState<(
+        Query<
+            'static,
+            'static,
+            (
+                &'static BakedSphericalHarmonic,
+                &'static mut SphericalHarmonicParameters,
+            ),
+        >,
+        Res<'static, EguiUserTextures>,
+    )>,
 }
 
 struct TabViewer<'a> {
+    state: &'a mut TabViewerState,
     world: &'a mut World,
     // selected_entities: &'a mut SelectedEntities,
     // selection: &'a mut InspectorSelection,
@@ -132,8 +159,7 @@ impl egui_dock::TabViewer for TabViewer<'_> {
     type Tab = AppTab;
 
     fn ui(&mut self, ui: &mut egui_dock::egui::Ui, window: &mut Self::Tab) {
-        let mut q = self.world.query::<(&SphericalHarmonicTexture,)>();
-        let textures = self.world.get_resource::<EguiUserTextures>().unwrap();
+        let (mut harmonics, egui_user_textures) = self.state.system_state.get_mut(self.world);
 
         match window {
             AppTab::GameView => {
@@ -141,9 +167,9 @@ impl egui_dock::TabViewer for TabViewer<'_> {
 
                 //draw_gizmo(ui, self.gizmo, self.world, self.selected_entities);
             }
-            AppTab::HarmonicTextures => {
-                for (texture,) in q.iter(self.world) {
-                    let id = textures
+            AppTab::Harmonics => {
+                for (texture, mut params) in harmonics.iter_mut() {
+                    let id = egui_user_textures
                         .image_id(&texture.image)
                         .expect("Spherical Harmonic Texture should be present");
 
@@ -151,6 +177,11 @@ impl egui_dock::TabViewer for TabViewer<'_> {
                         .maintain_aspect_ratio(true)
                         .max_size(ui.available_size())
                         .ui(ui);
+
+                    for i in params.parameters.iter_mut() {
+                        let edit = DragValue::new(i).speed(0.01);
+                        ui.add(edit);
+                    }
                 }
             }
         }

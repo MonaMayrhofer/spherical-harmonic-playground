@@ -9,10 +9,16 @@ use bevy::{
     prelude::*,
     utils::default,
 };
+use bevy_egui::EguiUserTextures;
 use bevy_infinite_grid::{InfiniteGridBundle, InfiniteGridPlugin};
 use bevy_panorbit_camera::{PanOrbitCamera, PanOrbitCameraPlugin};
 
-use crate::{editor::ScaleCameraViewportToEgui, sph_plugin::sph_baking::SphericalHarmonicTexture};
+use crate::{
+    editor::ScaleCameraViewportToEgui,
+    sph_plugin::{
+        sph_baking::BakedSphericalHarmonic, spherical_harmonic::SphericalHarmonicParameters,
+    },
+};
 
 mod editor;
 mod sph_plugin;
@@ -37,6 +43,7 @@ fn setup(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut images: ResMut<Assets<Image>>,
+    mut egui_images: ResMut<EguiUserTextures>,
 ) {
     commands.spawn(InfiniteGridBundle::default());
     // camera
@@ -47,7 +54,12 @@ fn setup(
         PanOrbitCamera::default(), // PickRaycastSource,
     ));
 
-    commands.spawn((SphericalHarmonicTexture {
-        image: images.add(SphericalHarmonicTexture::image(UVec2::new(1000, 500))),
-    },));
+    let baked_texture = images.add(BakedSphericalHarmonic::image(UVec2::new(1000, 500)));
+    egui_images.add_image(baked_texture.clone());
+    commands.spawn((
+        BakedSphericalHarmonic {
+            image: baked_texture,
+        },
+        SphericalHarmonicParameters::zero(2),
+    ));
 }
