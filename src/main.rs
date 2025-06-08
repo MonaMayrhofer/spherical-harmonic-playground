@@ -25,11 +25,21 @@ mod sph_plugin;
 
 fn main() {
     App::new()
-        .add_plugins(DefaultPlugins.set(LogPlugin {
-            level: Level::INFO,
-            filter: "wgpu_hal=warn,sph_playground=trace,bevy_render=trace".into(),
-            ..default()
-        }))
+        .add_plugins(
+            DefaultPlugins
+                .set(LogPlugin {
+                    level: Level::INFO,
+                    filter: "wgpu_hal=warn,sph_playground=trace,bevy_render=trace".into(),
+                    ..default()
+                })
+                .set(WindowPlugin {
+                    primary_window: Some(Window {
+                        fit_canvas_to_parent: true,
+                        ..Default::default()
+                    }),
+                    ..Default::default()
+                }),
+        )
         .add_plugins(sph_plugin::SphPlugin)
         .add_plugins(editor::EditorPlugin)
         .add_plugins(PanOrbitCameraPlugin)
