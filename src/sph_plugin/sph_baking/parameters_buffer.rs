@@ -33,6 +33,10 @@ pub mod gpu {
         pub parameters_8: f32,
 
         pub parameters_9: f32,
+
+        pub pad_0: f32,
+        pub pad_1: f32,
+        pub pad_2: f32,
     }
 }
 
@@ -70,6 +74,8 @@ pub fn prepare_spherical_harmonic_parameter_buffer(
             parameters_7: params.parameters[6],
             parameters_8: params.parameters[7],
             parameters_9: params.parameters[8],
+
+            ..default()
         });
 
         commands

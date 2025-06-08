@@ -12,6 +12,10 @@ struct Parameters {
     parameters_2_0: f32,
     parameters_2_1: f32,
     parameters_2_2: f32,
+
+    pad_0: f32,
+    pad_1: f32,
+    pad_2: f32,
 }
 
 @group(0) @binding(0) var<uniform> parameters: Parameters;

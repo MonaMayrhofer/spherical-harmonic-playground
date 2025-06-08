@@ -5,7 +5,8 @@ use bevy::{
     render::camera::Viewport,
     window::{PrimaryWindow, Window},
 };
-use bevy_egui::egui::{DragValue, TextEdit, Widget};
+use bevy_egui::egui::text::LayoutJob;
+use bevy_egui::egui::{Align, DragValue, FontId, TextEdit, TextFormat, Widget};
 use bevy_egui::{EguiContext, EguiContextPass, EguiContextSettings, EguiUserTextures, egui};
 
 use egui_dock::{DockArea, DockState, NodeIndex, Style};
@@ -178,10 +179,58 @@ impl egui_dock::TabViewer for TabViewer<'_> {
                         .max_size(ui.available_size())
                         .ui(ui);
 
-                    for i in params.parameters.iter_mut() {
-                        let edit = DragValue::new(i).speed(0.01);
-                        ui.add(edit);
+                    for l in 0..3i32 {
+                        ui.label(format!("Degree {l}"));
+
+                        egui::Grid::new(format!("Degree {l}")).show(ui, |ui| {
+                            for m in -l..=l {
+                                let idx = l.pow(2) + (m + l);
+                                let i = &mut params.parameters[usize::try_from(idx).unwrap()];
+
+                                {
+                                    let mut job = LayoutJob::default();
+                                    job.append(
+                                        "Y",
+                                        0.0,
+                                        TextFormat {
+                                            font_id: FontId::proportional(18.0),
+                                            italics: true,
+                                            ..default()
+                                        },
+                                    );
+                                    job.append(
+                                        &format!("{l}"),
+                                        0.0,
+                                        TextFormat {
+                                            font_id: FontId::proportional(9.0),
+                                            ..default()
+                                        },
+                                    );
+                                    job.append(
+                                        &format!("{m}"),
+                                        0.0,
+                                        TextFormat {
+                                            valign: Align::TOP,
+                                            font_id: FontId::proportional(9.0),
+                                            ..default()
+                                        },
+                                    );
+                                    ui.label(job);
+                                }
+
+                                ui.horizontal(|ui| {
+                                    let edit = DragValue::new(i).speed(0.01);
+                                    ui.add(edit);
+
+                                    if ui.button("↺").clicked() {
+                                        *i = 0.0;
+                                    }
+                                });
+                                ui.end_row();
+                            }
+                        });
                     }
+                    for i in params.parameters.iter_mut() {}
                 }
             }
         }
