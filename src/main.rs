@@ -1,3 +1,4 @@
+#![allow(clippy::too_many_arguments)]
 // use std::any::TypeId;
 
 // use transform_gizmo_egui::{Gizmo, GizmoConfig, GizmoExt, GizmoOrientation};
@@ -62,6 +63,7 @@ fn setup(
         Transform::from_translation(Vec3::new(0.0, 1.5, 5.0)),
         ScaleCameraViewportToEgui,
         PanOrbitCamera::default(), // PickRaycastSource,
+        Msaa::Off,
     ));
 
     let baked_texture = images.add(BakedSphericalHarmonic::image(UVec2::new(1000, 500)));
@@ -71,5 +73,11 @@ fn setup(
             image: baked_texture,
         },
         SphericalHarmonicParameters::zero(2),
+    ));
+
+    commands.spawn((
+        Mesh3d(meshes.add(Cuboid::new(1.0, 1.0, 1.0))),
+        MeshMaterial3d(materials.add(Color::srgb_u8(124, 144, 255))),
+        Transform::from_xyz(0.0, 0.5, 0.0),
     ));
 }
