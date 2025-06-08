@@ -10,7 +10,6 @@ use bevy::{
 };
 
 mod baked_spherical_harmonic;
-mod parameters_bind_group;
 mod parameters_buffer;
 mod pipeline;
 mod render_graph;

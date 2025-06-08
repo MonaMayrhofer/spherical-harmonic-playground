@@ -7,7 +7,10 @@ use bevy::{
         entity::Entity,
         query::{ROQueryItem, With},
         schedule::IntoScheduleConfigs,
-        system::{Local, Query, Res, ResMut, SystemParamItem, lifetimeless::SRes},
+        system::{
+            Local, Query, Res, ResMut, SystemParamItem,
+            lifetimeless::{Read, SRes},
+        },
     },
     render::{
         Render, RenderApp, RenderSet,
@@ -25,12 +28,20 @@ use bevy::{
 };
 
 use crate::sph_plugin::{
-    sph_tracing::pipeline::TraceSphericalHarmonicsPipeline,
+    sph_baking::BakedSphericalHarmonic,
+    sph_tracing::{
+        pipeline::TraceSphericalHarmonicsPipeline,
+        sample_baked_harmonic_bind_group::{
+            SampleBakedHarmonicBindGroup, SampleBakedHarmonicBindGroupLayout,
+            prepare_sample_baked_harmonic_bind_groups,
+        },
+    },
     spherical_harmonic::SphericalHarmonicParameters,
     view_bind_group::{SetViewUniformBindGroup, ViewBindGroupPlugin, ViewUniformsBindGroup},
 };
 
 mod pipeline;
+mod sample_baked_harmonic_bind_group;
 
 pub struct SphTracingPlugin;
 
@@ -45,12 +56,17 @@ impl Plugin for SphTracingPlugin {
             render_app.add_render_command::<Opaque3d, DrawTracedSphericalHarmonicsCommands>();
             render_app.add_systems(
                 Render,
-                (queue_traced_spherical_harmonics.in_set(RenderSet::Queue)),
+                (
+                    (queue_traced_spherical_harmonics.in_set(RenderSet::Queue)),
+                    (prepare_sample_baked_harmonic_bind_groups
+                        .in_set(RenderSet::PrepareBindGroups)),
+                ),
             );
         }
     }
     fn finish(&self, app: &mut bevy::app::App) {
         let render_app = app.get_sub_app_mut(RenderApp).unwrap();
+        render_app.init_resource::<SampleBakedHarmonicBindGroupLayout>();
         render_app.init_resource::<TraceSphericalHarmonicsPipeline>();
     }
 }
@@ -71,7 +87,7 @@ where
 
     type ViewQuery = ();
 
-    type ItemQuery = ();
+    type ItemQuery = (Read<SampleBakedHarmonicBindGroup>);
 
     fn render<'w>(
         item: &P,
@@ -80,6 +96,9 @@ where
         (): SystemParamItem<'w, '_, Self::Param>,
         pass: &mut TrackedRenderPass<'w>,
     ) -> RenderCommandResult {
+        let (sample_baked_harmonic_bind_group) = entity.unwrap();
+        pass.set_bind_group(1, &sample_baked_harmonic_bind_group.0, &[]);
+
         pass.draw(0..3, 0..1);
 
         RenderCommandResult::Success
@@ -97,7 +116,7 @@ fn queue_traced_spherical_harmonics(
         SpecializedRenderPipelines<TraceSphericalHarmonicsPipeline>,
     >,
     views: Query<(&ExtractedView, &RenderVisibleEntities)>,
-    spherical_harmonics: Query<(Entity, &MainEntity), With<SphericalHarmonicParameters>>,
+    spherical_harmonics: Query<(Entity, &MainEntity), With<BakedSphericalHarmonic>>,
     mut next_tick: Local<Tick>,
 ) {
     let draw_traced_spherical_harmonics = opaque_draw_functions
