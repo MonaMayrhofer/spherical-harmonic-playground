@@ -74,10 +74,4 @@ fn setup(
         },
         SphericalHarmonicParameters::zero(2),
     ));
-
-    commands.spawn((
-        Mesh3d(meshes.add(Cuboid::new(1.0, 1.0, 1.0))),
-        MeshMaterial3d(materials.add(Color::srgb_u8(124, 144, 255))),
-        Transform::from_xyz(4.0, 0.5, 4.0),
-    ));
 }
